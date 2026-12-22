@@ -1,5 +1,7 @@
 # Numerical Methods for Poroelasticity
 
+> This repository preserves the original implementation from the undergraduate research. See the [consolidated Biot project](https://github.com/gustavoddoki/poroelasticity-pi-deeponet) for the hybrid PI-MIONet and reproducible Gauss-Seidel benchmarks.
+
 Codes to solve the Poroelasticity problem (Biot's Consolidation Theory) numerically.
 
 ## Mathematical Model
