@@ -1,81 +1,54 @@
-# Numerical Methods for Poroelasticity
+# Finite-Volume Gauss-Seidel Solver for 1D Biot Consolidation
 
-> This repository preserves the original implementation from the undergraduate research. See the [consolidated Biot project](https://github.com/gustavoddoki/poroelasticity-pi-deeponet) for the hybrid PI-MIONet and reproducible Gauss-Seidel benchmarks.
+This repository preserves the original numerical implementation developed
+during undergraduate research. It solves the coupled displacement and
+pore-pressure equations with finite volumes and Gauss-Seidel iteration.
 
-Codes to solve the Poroelasticity problem (Biot's Consolidation Theory) numerically.
+The [consolidated Biot project](https://github.com/gustavoddoki/poroelasticity-pi-deeponet)
+contains the maintained solver and benchmark scripts. The
+[companion neural repository](https://github.com/gustavoddoki/Poroelasticity-DeepLearning)
+contains the original physics-informed neural operator.
 
-## Mathematical Model
+## Biot model
 
-The one-dimension model for poroelasticity is gave by the displacement equation
-
-```math
--E\frac{\partial^2u}{\partial x^2} + \frac{\partial p}{\partial x} = U
-```
-
-and the pressure equation
-
-```math
-\frac{\partial}{\partial t}\left(\frac{\partial u}{\partial x}\right) - K\frac{\partial^2p}{\partial x^2} = P
-```
-
-where $E$ denotes the elastic modulus, $K$ represents hydraulic conductivity, $U$ signifies the density of the force applied to the body, and $P$ denotes the injection or extraction force of the fluid within the porous medium. The displacement is defined by \(u(x,t)\), and the pressure by $p(x,t)$, where $x$ is the spatial variable, and $t$ is the temporal variable. We consider a spatial domain $[0,L]$ and a temporal domain $[0,tf]$.
-
-For the boundary conditions, we will assume free drainage without variation in displacement on the left boundary
+On the one-dimensional domain $0 \le x \le L$, displacement $u$ and pore
+pressure $p$ satisfy
 
 ```math
-E\frac{\partial u(0,t)}{\partial x} = 0
+-Eu_{xx}+p_x=U,\qquad u_{xt}-Kp_{xx}=P.
 ```
 
-```math
-p(0,t) = 0
+Here $E$ is the elastic modulus, $K$ is the hydraulic conductivity, $U$ is
+the body-force source and $P$ is the fluid source. The boundary conditions
+are $u_x(0,t)=p(0,t)=0$ and $u(L,t)=p_x(L,t)=0$. The initial profiles are
+$u(x,0)=u_0(x)$ and $p(x,0)=p_0(x)$.
+
+## Numerical method
+
+The method uses a cell-centered finite-volume grid and implicit Euler time
+stepping. Ghost cells impose the boundary conditions. At each time step,
+the solver sweeps through displacement and then pressure. The driver
+compares the infinity norms of the residuals with their initial values
+to determine convergence.
+
+| File | Role |
+| --- | --- |
+| [SolverGaussSeidel.py](SolverGaussSeidel.py) | Implements the coupled Gauss-Seidel sweep |
+| [ComputeResiduals.py](ComputeResiduals.py) | Evaluates displacement and pressure residuals |
+| [ComputeResults.py](ComputeResults.py) | Builds the manufactured benchmark and advances the solution in time |
+| [main.py](main.py) | Records the original driver settings and intended spreadsheet export |
+
+## Running the maintained solver
+
+The original snapshot contains inconsistent imports and solver call signatures.
+For a runnable baseline, clone the consolidated repository and run these
+commands in an activated Python environment at its root.
+
+```bash
+python -m pip install -e ".[dev]"
+python experiments/run_gauss_seidel.py --spatial-cells 8 --time-steps 16
 ```
 
-and stiffness without pressure variation on the right boundary
-
-```math
-u(L,t) = 0
-```
-
-```math
-K\frac{\partial p(L,t)}{\partial x} = 0
-```
-
-## Numerical Model
-
-To enhance system stability during the numerical simulation without compromising results a smoothing term is coupled on the left side of the pressure equation
-
-```math
--\frac{\left(\Delta x\right)^2}{4E}\frac{\partial}{\partial t}\left(\frac{\partial^2p}{\partial x^2}\right)
-```
-
-Using the Finite Volume Method (FVM) and Implicit Euler Method, we obtain the following numerical model for one-dimension poroelasticity
-
-```math
-u_i = \frac{u_{i-1}+u_{i+1}}{2(\Delta x)^2} + \frac{p_{i-1}-p_{i+1}}{8E} + \frac{(\Delta x)^2}{2E}U(x_i,t_i)
-```
-
-```math
-p_i = \frac{E \Delta x}{4EK \Delta t + (\Delta x)^2}(u_{i-1}-u_{i+1}) + (u^o_{i-1}-u^o_{i+1}) + \frac{4EK \Delta t + (\Delta x)^2}{E \Delta x}(p_{i-1} + p_{i+1}) + \frac{\Delta x}{2E}(p^o_{i-1}-2p^o_i+p^o_{i+1}) + 4\Delta x \Delta tP(x_i,t_i))
-```
-
-To implement the boundary conditions, we will a fictitious control volume on the left boundary
-
-```math
-u_0 = u_1 
-```
-
-```math
-p_0 = -p_1
-```
-
-and on the right condition
-
-```math
-u_{N+1} = -u_{N}
-```
-
-```math
-p_{N+1} = p_{N}
-```
-
-
+The current benchmark also includes a compiled solver for the integrated
+formulation. See the [benchmark and reproduction notes](https://github.com/gustavoddoki/poroelasticity-pi-deeponet/blob/main/TRAINING.md)
+for the material parameters, grid sizes and timing protocol.
